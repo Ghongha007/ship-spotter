@@ -1,0 +1,14 @@
+{
+ "level": 3,
+ "classes": 50,
+ "checkpoint": "PekingU/rtdetr_r50vd",
+ "img_size": 800,
+ "epochs_trained": 72,
+ "best_val_mAP": 0.6773055791854858,
+ "test": {
+  "mAP": 0.6936033964157104,
+  "mAP50": 0.7768557667732239,
+  "mAP_small": 0.23262503743171692
+ },
+ "note": "COCO-style mAP@[.5:.95] on the official ShipRSImageNet V1.1 test split (687 images)."
+}
