@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../style.css"></head><body>
 <!-- Test harness: the real page's scripts, with the model and image loaded from tests/local (not published). -->
-<div hidden><button id="loadModel"></button><progress id="prog"></progress><input type="file" id="file"><label id="drop"></label><input id="thr" value="40"><output id="thrOut"></output><input type="checkbox" id="showDocks"><button id="go"></button><button id="example"></button><span id="accuracy"></span></div>
+<div hidden><button id="loadModel"></button><progress id="prog"></progress><input type="file" id="file"><label id="drop"></label><input id="thr" value="40"><output id="thrOut"></output><input type="checkbox" id="showDocks"><button id="go"></button><button id="example"></button><span id="accuracy"></span><input id="mpp"><button id="dlPng"></button><button id="dlCsv"></button><button id="dlJson"></button><button id="cpMarks"></button><p id="copied"></p></div>
 <div id="stage" style="width:1500px"><canvas id="photo"></canvas></div><p id="status"></p><p id="info"></p><section id="out"><p id="summary"></p><ol id="list" class="dets"></ol></section>
 <pre id="result">waiting</pre>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>

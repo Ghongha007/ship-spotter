@@ -34,7 +34,7 @@
         <span class="drop-sub">or drop it here · JPEG, PNG or WebP</span>
       </label>
       <div class="row"><button type="button" id="example">Try an example: Naval Station Norfolk, June 2025</button></div>
-      <p class="note">Example image: USDA National Agriculture Imagery Program (NAIP), 0.3 m, public domain, via Microsoft Planetary Computer.</p>
+      <p class="note">Example image: USDA National Agriculture Imagery Program (NAIP), public domain, via Microsoft Planetary Computer. This file is about 0.6 m per pixel (worked out from the known lengths of the destroyers and cruisers in it), and the example fills that in for you.</p>
       <p class="note"><b>What works best:</b> sharp, top-down imagery at about <b>0.3 to 1 metre per pixel</b>, where a
         ship is at least about 20 pixels long (for example a crop from Google Earth or a commercial satellite image).
         Free 10-metre imagery such as Sentinel-2 is far too coarse. Large images are scanned in 930-pixel tiles, which
@@ -43,6 +43,14 @@
         <label>Show boxes above <output id="thrOut">40</output>% <input type="range" id="thr" min="10" max="90" step="5" value="40"></label>
         <label><input type="checkbox" id="showDocks"> Show docks</label>
       </div>
+      <div class="controls">
+        <label>Image resolution <input type="number" id="mpp" min="0.05" max="5" step="0.01" placeholder="e.g. 0.5" inputmode="decimal"> metres per pixel (optional, for ship lengths)</label>
+      </div>
+      <details class="note"><summary>Where do I find the resolution?</summary>
+        <p>Satellite providers and open-data pages state it, for example "0.3 m" or "50 cm". If you don't know it,
+          measure something of known length in the same image (a runway, a pier, or a ship you have already identified):
+          its length in metres divided by its length in pixels is the resolution. In Google Earth Pro, the ruler tool
+          gives a distance in metres. If you crop or resize the image, measure again on the image you upload.</p></details>
     </div>
     <div class="panel">
       <div id="stage" class="stage" hidden><canvas id="photo" aria-label="Your image with boxes around the ships found"></canvas></div>
@@ -55,6 +63,17 @@
     <h2>Ships found</h2>
     <p id="summary" class="note"></p>
     <ol id="list" class="dets"></ol>
+    <div class="row exports">
+      <button type="button" id="dlPng">Download image with boxes (PNG)</button>
+      <button type="button" id="dlCsv">Download results (CSV)</button>
+      <button type="button" id="dlJson">Download results (JSON)</button>
+      <button type="button" id="cpMarks">Copy positions for osint-visuals</button>
+    </div>
+    <p class="note">Downloads include only the boxes shown above (your slider and dock settings). The image download is
+      at full size, with a line saying the boxes are an AI model's leads. Positions for
+      <a href="https://github.com/Ghongha007/osint-visuals">osint-visuals</a> are given as percentages across and down
+      the image, ready to paste into its graphics scripts (for example <code>--mark</code> in before-after).</p>
+    <p id="copied" class="status" role="status"></p>
   </section>
 
   <section class="panel about">
@@ -68,6 +87,9 @@
         carrier) that the dataset's labellers used when they couldn't tell the exact type, so "destroyer, class unclear"
         is a normal answer, not a weak one. "Dock" is infrastructure and is hidden unless you tick <i>Show docks</i>.</li>
       <li>The percentage next to each type is the model's confidence score, not a measured probability of being right.</li>
+      <li>Ship lengths are rough: they come from the box size and the resolution you enter, so they are only as good as
+        both. Boxes are upright, so for a ship lying diagonally you get a range. Compare it with the published length of
+        a likely type before trusting either.</li>
       <li>Known weak spots from testing: small tugboats are often labelled "hovercraft", and small boats in marinas are
         mostly missed.</li>
       <li>The training images are mostly ports and naval bases, so open sea, unusual angles, clouds and other sensors

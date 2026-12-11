@@ -50,5 +50,40 @@
     return keep;
   }
 
-  root.SS = Object.assign(root.SS || {}, { SIZE, TILE, OVERLAP, tiles, toTensorData, decode, iou, merge });
+  // Rough ship length in metres from a box and the image's ground resolution (metres per pixel). The box is upright,
+  // so a ship lying diagonally fills it corner to corner: its length is somewhere between the box's longer side and
+  // its diagonal. For a ship lying along an axis the two are close. Returns null without a usable resolution.
+  function lengthRange(d, mpp) {
+    if (!(mpp > 0) || !isFinite(mpp)) return null;
+    const w = d.x2 - d.x1, h = d.y2 - d.y1;
+    return { min: Math.max(w, h) * mpp, max: Math.hypot(w, h) * mpp };
+  }
+  const roundM = (m) => (m >= 50 ? Math.round(m / 5) * 5 : Math.round(m));
+  function lengthText(r) {
+    if (!r) return "";
+    const a = roundM(r.min), b = roundM(r.max);
+    return b - a < Math.max(3, a * 0.05) ? `about ${a} m long` : `about ${a} to ${b} m long (it lies diagonally, so the box gives a range)`;
+  }
+
+  // One plain record per detection, for the downloads. names(c) gives the label shown on the page.
+  function records(dets, W, H, mpp, names) {
+    return dets.map((d, i) => {
+      const r = lengthRange(d, mpp), cxp = ((d.x1 + d.x2) / 2 / W) * 100, cyp = ((d.y1 + d.y2) / 2 / H) * 100;
+      return { number: i + 1, likely_type: names(d.top[0].c), confidence: +d.top[0].p.toFixed(3),
+        also_possible: d.top.slice(1).map((t) => `${names(t.c)} (${Math.round(t.p * 100)}%)`).join("; "),
+        x1: Math.round(d.x1), y1: Math.round(d.y1), x2: Math.round(d.x2), y2: Math.round(d.y2),
+        width_px: Math.round(d.x2 - d.x1), height_px: Math.round(d.y2 - d.y1),
+        centre_x_pct: +cxp.toFixed(1), centre_y_pct: +cyp.toFixed(1),
+        length_m_min: r ? roundM(r.min) : "", length_m_max: r ? roundM(r.max) : "" };
+    });
+  }
+  function toCSV(rows) {
+    if (!rows.length) return "";
+    const cols = Object.keys(rows[0]), q = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+    return [cols.join(","), ...rows.map((r) => cols.map((c) => q(r[c])).join(","))].join("\n") + "\n";
+  }
+  // Positions as "X%,Y%,text" for the osint-visuals graphics skills (for example before-after's --mark).
+  const marks = (rows) => rows.map((r) => `--mark "${r.centre_x_pct}%,${r.centre_y_pct}%,${r.number} ${r.likely_type.replace(/"/g, "'")}"`);
+
+  root.SS = Object.assign(root.SS || {}, { SIZE, TILE, OVERLAP, tiles, toTensorData, decode, iou, merge, lengthRange, lengthText, records, toCSV, marks });
 })(typeof window !== "undefined" ? window : globalThis);

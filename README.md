@@ -12,11 +12,16 @@ The model runs in your browser tab; your image is not uploaded. It downloads the
 ships, confuses look-alike classes and only knows 50 types. Confirm every ship from its size, shape and deck layout,
 and from other sources such as ship-tracking data and dated imagery.
 
+**Also:** enter the image's resolution (metres per pixel) to get a rough length for each ship, and download the
+results as a PNG with the boxes drawn on, a CSV or a JSON file. "Copy positions for osint-visuals" gives each ship's
+position as percentages across and down the image, ready for the
+[osint-visuals](https://github.com/Ghongha007/osint-visuals) graphics scripts (`--mark "X%,Y%,text"`).
+
 ## How well it works
 
 RT-DETR (Apache-2.0) fine-tuned on [ShipRSImageNet V1.1](https://github.com/zzndream/ShipRSImageNet). On the
 dataset's 687 held-back test images: **mAP@.5 0.78, COCO mAP 0.69, small ships 0.24** (8-bit ONNX model, as used in
-the demo). Tested on a public-domain NAIP image of Naval Station Norfolk (June 2025, 0.3 m): it found every large ship
+the demo). Tested on a public-domain NAIP image of Naval Station Norfolk (June 2025, about 0.6 m per pixel): it found every large ship
 and three of four tugs, but labelled the tugs "hovercraft" and missed most small boats in a marina. Full details in
 the [model card](model/README.md).
 

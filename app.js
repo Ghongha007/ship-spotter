@@ -4,7 +4,7 @@
   const L = window.SS_LABELS, M = window.SS_MODEL, $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pct = (x) => `${Math.round(x * 100)}%`;
-  let session = null, img = null, dets = [];
+  let session = null, img = null, imgName = "image", dets = [];
 
   $("accuracy").textContent = `Measured on the dataset's ${M.test.images} held-back test images: mAP@50 ${M.test.mAP50.toFixed(2)} ` +
     `(roughly, how often a box and its type are right on average across the 50 types, with a loose box match) and COCO mAP ` +
@@ -65,7 +65,48 @@
       : `No ships above ${$("thr").value}%. Try lowering the slider, or a sharper or closer image (about 0.3 to 1 m per pixel).`;
     $("list").innerHTML = s.map((d, i) => `<li><span class="num">${i + 1}</span><div><b>${esc(name(d.top[0].c))}</b> <span class="pct">${pct(d.top[0].p)}</span>` +
       `<div class="alts">Also possible: ${d.top.slice(1).map((t) => `${esc(name(t.c))} ${pct(t.p)}`).join(" · ")}</div>` +
-      `<div class="meta">Box ${Math.round(d.x2 - d.x1)} × ${Math.round(d.y2 - d.y1)} px</div></div></li>`).join("");
+      `<div class="meta">Box ${Math.round(d.x2 - d.x1)} × ${Math.round(d.y2 - d.y1)} px` +
+      `${mpp() && !L[d.top[0].c].dock ? ` · ${SS.lengthText(SS.lengthRange(d, mpp()))}` : ""}</div></div></li>`).join("");
+    $("dlPng").disabled = $("dlCsv").disabled = $("dlJson").disabled = $("cpMarks").disabled = !s.length;
+  }
+
+  const mpp = () => { const v = parseFloat($("mpp").value); return v > 0 && v < 50 ? v : 0; };
+
+  // ---- downloads: only what is shown, so they match the page
+  function save(blob, ext) {
+    const a = document.createElement("a"), base = imgName.replace(/\.[^.]+$/, "") || "image";
+    a.href = URL.createObjectURL(blob); a.download = `${base}-ship-spotter.${ext}`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  const rows = () => SS.records(shown(), img.naturalWidth, img.naturalHeight, mpp(), name);
+  function pngExport() {
+    const k = Math.min(1, 8000 / Math.max(img.naturalWidth, img.naturalHeight)), W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
+    const band = Math.max(22, Math.round(W / 60)), c = document.createElement("canvas"); c.width = W; c.height = H + band;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0, W, H);
+    const lw = Math.max(2, Math.round(W / 700)), fs = Math.max(13, Math.round(W / 80));
+    shown().forEach((d, i) => {
+      const col = L[d.top[0].c].dock ? "#94a3b8" : "#fbbf24";
+      g.strokeStyle = col; g.lineWidth = lw; g.strokeRect(d.x1 * k, d.y1 * k, (d.x2 - d.x1) * k, (d.y2 - d.y1) * k);
+      const t = String(i + 1); g.font = `bold ${fs}px system-ui, sans-serif`; const w = g.measureText(t).width + fs * 0.6;
+      const y = d.y1 * k >= fs * 1.3 ? d.y1 * k - fs * 1.3 : d.y1 * k;
+      g.fillStyle = col; g.fillRect(d.x1 * k, y, w, fs * 1.3); g.fillStyle = "#111"; g.fillText(t, d.x1 * k + fs * 0.3, y + fs);
+    });
+    g.fillStyle = "#111"; g.fillRect(0, H, W, band); g.fillStyle = "#e5e7eb"; g.font = `${Math.round(band * 0.55)}px system-ui, sans-serif`;
+    g.fillText("Boxes: ship-spotter by OSINT JOURNO. AI model leads, not identifications. Numbers match the results list.", band * 0.4, H + band * 0.7);
+    c.toBlob((b) => save(b, "png"), "image/png");
+  }
+  function jsonExport() {
+    const r = rows(), out = { tool: "ship-spotter (OSINT JOURNO)", model: SS_MODEL.url, model_revision: SS_MODEL.revision,
+      made: new Date().toISOString(), image: imgName, image_size_px: [img.naturalWidth, img.naturalHeight],
+      shown_above_confidence: +$("thr").value / 100, docks_shown: $("showDocks").checked, resolution_m_per_px: mpp() || null,
+      note: "AI model leads, not identifications. Confirm every ship from its size, shape and other sources. Lengths are rough, from the box and the resolution entered.",
+      detections: r, osint_visuals_marks: SS.marks(r) };
+    save(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }), "json");
+  }
+  async function copyMarks() {
+    const t = SS.marks(rows()).join(" ");
+    try { await navigator.clipboard.writeText(t); $("copied").textContent = "Copied. Paste after the osint-visuals command."; }
+    catch (_) { $("copied").textContent = t; }
   }
 
   async function run() {
@@ -97,7 +138,7 @@
     if (!f || !f.type.startsWith("image/")) return;
     const im = new Image();
     im.onload = () => {
-      img = im; dets = []; $("stage").hidden = false; $("out").hidden = true; draw();
+      img = im; imgName = f.name || "image"; dets = []; $("stage").hidden = false; $("out").hidden = true; draw();
       const T = SS.tiles(im.naturalWidth, im.naturalHeight);
       $("info").textContent = `${im.naturalWidth} × ${im.naturalHeight} px${T.length > 1 ? `, scanned in ${T.length} tiles` : ""}.` +
         (T.length > 25 ? " That's a big image: it may take a few minutes. A tighter crop is faster." : "");
@@ -111,6 +152,7 @@
   $("example").addEventListener("click", async () => {
     if (!session) await loadModel();
     if (!session) return;
+    if (!$("mpp").value) $("mpp").value = "0.6";   // this file's resolution, from the known lengths of its destroyers and cruisers
     const b = await (await fetch("examples/norfolk-2025-naip.jpg")).blob();
     useFile(new File([b], "norfolk-2025-naip.jpg", { type: "image/jpeg" }));
   });
@@ -123,6 +165,11 @@
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); if (session) useFile(e.dataTransfer.files[0]); });
   $("thr").addEventListener("input", () => { $("thrOut").textContent = $("thr").value; if (dets.length) { draw(); list(); } });
   $("showDocks").addEventListener("change", () => { if (dets.length) { draw(); list(); } });
+  $("mpp").addEventListener("input", () => { if (dets.length) list(); });
+  $("dlPng").addEventListener("click", () => img && pngExport());
+  $("dlCsv").addEventListener("click", () => img && save(new Blob([SS.toCSV(rows())], { type: "text/csv" }), "csv"));
+  $("dlJson").addEventListener("click", () => img && jsonExport());
+  $("cpMarks").addEventListener("click", () => img && copyMarks());
   window.addEventListener("resize", draw);
   window.SS_APP = { useFile, run, get dets() { return dets; }, get ready() { return !!session; }, loadModel };   // for tests
 })();

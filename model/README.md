@@ -35,7 +35,7 @@ COCO-style evaluation on the official ShipRSImageNet V1.1 test split (687 images
 | **ONNX int8 (`ship_detector_int8.onnx`)** | **0.688** | **0.779** | **0.240** | 1.58 | 149 MB |
 
 Best validation mAP during training: 0.677. Small ships are the weak spot. On a public-domain NAIP image of Naval
-Station Norfolk (June 2025, 0.3 m) the model found every large ship and three of four tugs, but labelled the tugs
+Station Norfolk (June 2025, about 0.6 m per pixel) the model found every large ship and three of four tugs, but labelled the tugs
 "Hovercraft" and missed most small boats in a marina.
 
 ## Input and output
