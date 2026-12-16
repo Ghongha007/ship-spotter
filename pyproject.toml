@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ship-spotter"
+version = "0.1.0"
+description = "Find ships in high-resolution satellite images and suggest likely types to check: a lead, not an identification"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["osint", "satellite-imagery", "object-detection", "rt-detr", "journalism"]
+dependencies = ["numpy", "pillow", "onnxruntime"]
+
+[project.optional-dependencies]
+geo = ["rasterio"]
+
+[project.urls]
+Homepage = "https://github.com/Ghongha007/ship-spotter"
+Issues = "https://github.com/Ghongha007/ship-spotter/issues"
+
+[project.scripts]
+ship-spotter = "ship_spotter.cli:main"
+
+[tool.setuptools]
+packages = ["ship_spotter"]

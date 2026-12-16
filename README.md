@@ -17,6 +17,29 @@ results as a PNG with the boxes drawn on, a CSV or a JSON file. "Copy positions 
 position as percentages across and down the image, ready for the
 [osint-visuals](https://github.com/Ghongha007/osint-visuals) graphics scripts (`--mark "X%,Y%,text"`).
 
+## On the command line
+
+The same model and the same tiling as the page, with what a browser tab can't do:
+
+- **No size limit**, and every processor core: several times faster than the page (the Norfolk example: about 6 s, against about 30 s in the page).
+- **Many images at once:** list them, or `--batch folder/`, with one `summary.csv` counting each type per image.
+- **Changes between dates (`--compare`):** give images of the same place in date order, and it matches ships across them and lists which stayed, arrived or left (`changes.csv`, and `changes.geojson` for GeoTIFFs). A ship that moved counts as one leaving and one arriving, and a missed detection looks like a departure: check each one.
+- **Extra passes (`--views 2` or `4`, `--scales`):** scans mirrored and upside-down copies, or other tile sizes, and says for each ship how many passes found it (`found_by`). Steady finds are found by every pass; doubtful ones by one. `--min-found 3` keeps only the steady ones.
+- **GeoTIFFs**, as files or `https://` links such as Maxar's open data: reads only the area you ask for (`--bbox`), reads the resolution itself, and gives every ship map coordinates (GeoJSON boxes, for QGIS or Google Earth).
+
+```
+pip install "ship-spotter[geo] @ git+https://github.com/Ghongha007/ship-spotter"
+ship-spotter image.jpg --mpp 0.5
+ship-spotter --batch folder/ --mpp 0.5
+ship-spotter day1.tif day2.tif day3.tif --compare
+ship-spotter image.jpg --views 4 --min-found 3
+ship-spotter https://.../visual.tif --bbox=-76.33,36.94,-76.31,36.96
+```
+
+Results go to `ship-spotter-out/`: for each image a `.png` with numbered boxes, `.csv` and `.json` (and `.geojson` for GeoTIFFs), plus `summary.csv`. `ship-spotter --help` lists every option. The model (149 MB) is downloaded once from Hugging Face and checked against its SHA-256; your images stay on your computer. `[geo]` adds rasterio for GeoTIFFs; without it, ordinary images work. Python 3.10 or later.
+
+On the page's Norfolk example, one pass finds the same ships with the same boxes as the page, bar one: an Austin-class landing ship the page scores at 0.64 and one pass here scores below 0.2 (the two resize tiles slightly differently; the command resizes as in training). `--views 2` finds it, in every pass. Models like this are sensitive to small changes in the image; extra passes show which finds are steady.
+
 ## How well it works
 
 RT-DETR (Apache-2.0) fine-tuned on [ShipRSImageNet V1.1](https://github.com/zzndream/ShipRSImageNet). On the
@@ -34,7 +57,8 @@ Works best on sharp, top-down imagery at about 0.3 to 1 m per pixel. Large image
 - `model/`: model card, class names, input settings and test results. The ONNX file itself is on Hugging Face.
 - `training/`: the Kaggle scripts (explore the dataset, train, export to ONNX and re-score).
 - `examples/norfolk-2025-naip.jpg`: USDA NAIP, public domain, via Microsoft Planetary Computer.
-- `tests/`: `node tests/detect.test.js`; `tests/run.html` with `tests/serve.py` runs the real page on a local image.
+- `ship_spotter/`: the command line (`config.py` this tool's model, labels and tiling; the rest is shared with the other spotter: `detect.py`, `images.py`, `model.py`, `align.py`, `cli.py`).
+- `tests/`: `node tests/detect.test.js`; `python3 -m unittest tests/test_cli.py`; `tests/run.html` with `tests/serve.py` runs the real page on a local image.
 
 ## Licence
 
